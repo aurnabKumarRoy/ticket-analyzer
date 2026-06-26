@@ -38,7 +38,8 @@ A vanilla HTML/CSS/JS frontend is served from `/` for manual testing.
 
 ```
 .
-├── railway.json                # Railway deploy config (Nixpacks, rootDirectory: server)
+├── render.yaml                 # Render deploy config (Infrastructure as Code)
+├── railway.json                # Alternative Railway deploy config (Nixpacks)
 ├── .gitignore
 ├── README.md
 └── server/
@@ -288,19 +289,39 @@ Implementation:
 
 ---
 
-## Deployment on Railway
+## Deployment on Render
 
-1. Push this repository to GitHub (root must contain `package.json` and `railway.json`).
-2. Railway → **New Project** → **Deploy from GitHub repo** → select the repo.
-3. Railway auto-detects Node.js via Nixpacks and runs `npm start`.
-4. Set environment variables under **Variables**:
-   - `PORT` — auto-injected by Railway, no need to set.
-   - `NODE_ENV=production`
-   - `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` — for LLM mode (optional).
-5. **Settings → Networking → Generate Domain** to get a public URL.
-6. **Healthcheck**: `GET /api/health` is wired in `railway.json`.
+1. Push this repository to GitHub.
+2. Go to https://dashboard.render.com → **New +** → **Blueprint**.
+3. Connect the GitHub repo. Render reads `render.yaml` and provisions the service automatically.
+4. Confirm the env vars. `render.yaml` already pre-fills them — you can change values inline before apply.
+5. Click **Apply**. Render builds (`npm install` in `server/`) and starts (`node src/server.js`).
+6. Once live, the URL is `https://complaint-investigator-api.onrender.com` (or your custom subdomain).
 
-The same steps work on **Render** (Web Service → Node → build `npm install`, start `npm start`). No Docker required.
+> **`render.yaml` does:**
+> - Sets `rootDir: server` so the build runs in the directory with the real `package-lock.json`
+> - `buildCommand: npm install`
+> - `startCommand: node src/server.js`
+> - `healthCheckPath: /api/health`
+> - Auto-deploys on every push to the connected branch
+
+### Manual setup (alternative)
+
+If you'd rather skip `render.yaml`:
+- **New +** → **Web Service** → connect repo
+- **Root Directory**: `server`
+- **Build Command**: `npm install`
+- **Start Command**: `node src/server.js`
+- **Health Check Path**: `/api/health`
+- **Instance Type**: Free
+- Add the env vars listed in `render.yaml`
+
+### Deployment on Railway (also supported)
+
+`railway.json` is included as a fallback:
+1. Railway → **New Project** → **Deploy from GitHub repo**.
+2. Set the env vars listed in the table above.
+3. `railway.json` already sets `rootDirectory: server` so `npm ci` finds the real lockfile.
 
 > **Note on the LLM key:** if `LLM_API_KEY` is missing or the upstream
 > provider rate-limits you (HTTP 429), the service silently falls back
