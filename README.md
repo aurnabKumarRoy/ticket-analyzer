@@ -38,12 +38,14 @@ A vanilla HTML/CSS/JS frontend is served from `/` for manual testing.
 
 ```
 .
-├── package.json                # Root entry — `npm start` boots server/src/server.js
-├── railway.json                # Railway deploy config (Nixpacks, healthcheck)
+├── railway.json                # Railway deploy config (Nixpacks, rootDirectory: server)
 ├── .gitignore
-├── .env.example                # Copy to .env and fill in
+├── README.md
 └── server/
-    ├── package.json            # Per-service package.json (mirror of root deps)
+    ├── package.json            # Service manifest + start script
+    ├── package-lock.json       # Locked dependency tree (used by `npm ci` on Railway)
+    ├── .env.example            # Copy to .env and fill in
+    ├── .gitignore
     ├── public/                 # Static frontend (HTML / CSS / vanilla JS)
     │   ├── index.html
     │   ├── styles.css
@@ -71,16 +73,14 @@ A vanilla HTML/CSS/JS frontend is served from `/` for manual testing.
 ## Quick Start
 
 ```bash
-# from the project root
-cp .env.example server/.env       # then edit server/.env (PORT, LLM_API_KEY, ...)
-npm install                       # installs deps for the root package.json
-cd server && npm install          # also installs server deps if you keep them nested
-cd ..
-npm start                         # production — http://localhost:4000
-npm run dev                       # development with --watch
+cd server
+cp .env.example .env               # then edit .env (PORT, LLM_API_KEY, ...)
+npm install                        # installs deps from package-lock.json
+npm start                          # production — http://localhost:4000
+npm run dev                        # development with --watch
 
-node server/test_30.js            # run the 30-sample E2E suite (LLM + heuristic fallback)
-node server/test_30.js --heuristic   # force deterministic heuristic-only run
+node test_30.js                    # run the 30-sample E2E suite (LLM + heuristic fallback)
+node test_30.js --heuristic        # force deterministic heuristic-only run
 ```
 
 The service listens on `http://localhost:4000` by default.
